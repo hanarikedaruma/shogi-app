@@ -88,7 +88,7 @@ let lastMove = null; // {row, col}
 let gameOver = false;
 
 // Online/Multiplayer State
-let localPlayerRole = null; // null: local play, 0: Sente, 1: Gote
+window.localPlayerRole = null; // null: local play, 0: Sente, 1: Gote
 window.onGameStateChanged = null; // Hook for online sync
 
 // --- Initialize Game ---
@@ -193,7 +193,9 @@ function calculateValidMovesFromBoard(row, col) {
 
 function getPseudoLegalMoves(piece, row, col) {
     const moves = [];
-    const moveDefs = piece.isPromoted ? PIECE_MOVES[piece.type].promoted : PIECE_MOVES[piece.type].unpromoted;
+    const moveDefs = (piece.isPromoted && PIECE_MOVES[piece.type].promoted) ? PIECE_MOVES[piece.type].promoted : PIECE_MOVES[piece.type].unpromoted;
+    if (!moveDefs) return moves; // Safety check for pieces with no moves (shouldn't happen with correct PIECE_MOVES)
+    
     const dirMult = getDirectionMultiplier(piece.owner);
 
     moveDefs.forEach(def => {
@@ -294,11 +296,15 @@ function isKingInCheck(player) {
         for (let c = 0; c < 9; c++) {
             const p = board[r][c];
             if (p && p.owner === opponent) {
-                const moves = getPseudoLegalMoves(p, r, c);
-                for (let m of moves) {
-                    if (m.r === kingR && m.c === kingC) {
-                        return true;
+                try {
+                    const moves = getPseudoLegalMoves(p, r, c);
+                    for (let m of moves) {
+                        if (m.r === kingR && m.c === kingC) {
+                            return true;
+                        }
                     }
+                } catch (e) {
+                    console.error("Error calculating pseudo legal moves at", r, c, p, e);
                 }
             }
         }
@@ -335,7 +341,7 @@ function handleSquareClick(r, c) {
     if (gameOver) return;
 
     // Online restriction: Can only click if it's our turn
-    if (localPlayerRole !== null && currentPlayer !== localPlayerRole) {
+    if (window.localPlayerRole !== null && currentPlayer !== window.localPlayerRole) {
         return;
     }
 
@@ -372,7 +378,7 @@ function handleHandClick(type, owner) {
     if (owner !== currentPlayer || hands[owner][type] === 0) return;
 
     // Online restriction
-    if (localPlayerRole !== null && currentPlayer !== localPlayerRole) {
+    if (window.localPlayerRole !== null && currentPlayer !== window.localPlayerRole) {
         return;
     }
 
@@ -526,16 +532,32 @@ function getGameState() {
 
 function loadGameState(state) {
     if (!state) return;
-    board = state.board;
-    hands = state.hands;
+    
+    // Firebase removes null values in arrays, so we must reconstruct the 9x9 board
+    if (state.board && Array.isArray(state.board)) {
+        board = Array(9).fill(null).map((_, r) => {
+            const row = state.board[r] || [];
+            return Array(9).fill(null).map((_, c) => row[c] !== undefined ? row[c] : null);
+        });
+    } else {
+        board = Array(9).fill(null).map(() => Array(9).fill(null));
+    }
+
+    hands = state.hands || { [PLAYERS.SENTE]: {}, [PLAYERS.GOTE]: {} };
     currentPlayer = state.currentPlayer;
-    lastMove = state.lastMove;
-    gameOver = state.gameOver;
+    lastMove = state.lastMove || null;
+    gameOver = !!state.gameOver;
     
     updateStatus();
     renderBoard();
     renderHands();
 }
+
+// Expose functions to window for online.js
+window.initGame = initGame;
+window.getGameState = getGameState;
+window.loadGameState = loadGameState;
+window.setLocalPlayerRole = (role) => { window.localPlayerRole = role; };
 
 function isCheckmate(player) {
     if (!isKingInCheck(player)) return false;

@@ -1,9 +1,12 @@
 {
   "name": "shogi",
   "version": "1.0.0",
+  "type": "module",
   "main": "script.js",
   "scripts": {
-    "test": "jest"
+    "test": "cmd /c \"set NODE_OPTIONS=--experimental-vm-modules && node node_modules/jest/bin/jest.js\"",
+    "deploy": "cmd /c firebase deploy",
+    "test-deploy": "cmd /c \"npm run test && npm run deploy\""
   },
   "keywords": [],
   "author": "",
@@ -14,6 +17,13 @@
     "jest-environment-jsdom": "^30.3.0"
   },
   "jest": {
-    "testEnvironment": "jsdom"
+    "testEnvironment": "jsdom",
+    "moduleNameMapper": {
+      "^https://www.gstatic.com/firebasejs/(.*)$": "<rootDir>/__mocks__/firebase-mock.js",
+      "^\\./script\\.js$": "<rootDir>/script.cjs"
+    },
+    "testMatch": [
+      "**/*.test.{js,cjs,mjs}"
+    ]
   }
 }
