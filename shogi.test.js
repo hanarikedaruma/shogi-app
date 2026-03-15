@@ -23,8 +23,13 @@ describe('Shogi Rules Strict Test Suite', () => {
                 <div id="shogi-board"></div>
                 <div id="sente-hand"></div>
                 <div id="gote-hand"></div>
+                <dialog id="promotion-dialog">
+                    <button id="btn-promote">成る</button>
+                    <button id="btn-not-promote">成らない</button>
+                </dialog>
             `;
             initGame();
+            shogi.initDialog();
         });
 
         test('board should be 9x9', () => {
@@ -77,6 +82,9 @@ describe('Shogi Rules Strict Test Suite', () => {
                 shogi.setBoard(r, c, null);
             }
         }
+        shogi.setSelectedSquare(null);
+        shogi.setSelectedHandPiece(null);
+        shogi.setValidMoves([]);
     };
 
     describe('2. Basic Movement (駒の基本的な移動)', () => {
@@ -212,10 +220,10 @@ describe('Shogi Rules Strict Test Suite', () => {
         });
 
         test('mandatory promotion when a piece has no valid moves left (pawn/lance on last rank, knight on last 2 ranks)', () => {
-            shogi.setBoard(1, 4, createPiece(PIECE_TYPES.PAWN, PLAYERS.SENTE));
-            shogi.setSelectedSquare({r:1, c:4});
-            shogi.executeMove(0, 4); // Move to rank 0
-            expect(shogi.board[0][4].isPromoted).toBe(true);
+            shogi.setBoard(1, 3, createPiece(PIECE_TYPES.PAWN, PLAYERS.SENTE));
+            shogi.setSelectedSquare({r:1, c:3});
+            shogi.executeMove(0, 3); // Move to rank 0, empty square
+            expect(shogi.board[0][3].isPromoted).toBe(true);
         });
 
         test('King and Gold cannot promote', () => {

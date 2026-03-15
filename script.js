@@ -87,6 +87,10 @@ let validMoves = []; // Array of {row, col}
 let lastMove = null; // {row, col}
 let gameOver = false;
 
+// Online/Multiplayer State
+let localPlayerRole = null; // null: local play, 0: Sente, 1: Gote
+window.onGameStateChanged = null; // Hook for online sync
+
 // --- Initialize Game ---
 function initGame() {
     board = Array(9).fill(null).map(() => Array(9).fill(null));
@@ -330,6 +334,11 @@ function wouldBeInCheck(sourceR, sourceC, targetR, targetC, dropPieceType = null
 function handleSquareClick(r, c) {
     if (gameOver) return;
 
+    // Online restriction: Can only click if it's our turn
+    if (localPlayerRole !== null && currentPlayer !== localPlayerRole) {
+        return;
+    }
+
     // If a piece is selected and click is valid destination
     if (validMoves.some(m => m.r === r && m.c === c)) {
         executeMove(r, c);
@@ -361,6 +370,11 @@ function handleSquareClick(r, c) {
 function handleHandClick(type, owner) {
     if (gameOver) return;
     if (owner !== currentPlayer || hands[owner][type] === 0) return;
+
+    // Online restriction
+    if (localPlayerRole !== null && currentPlayer !== localPlayerRole) {
+        return;
+    }
 
     selectedSquare = null;
     if (selectedHandPiece && selectedHandPiece.type === type) {
@@ -490,6 +504,34 @@ function finishTurn(targetR, targetC) {
         return;
     } // Also check for Uchi-Fuzume (Drop Pawn Mate) which we currently didn't fully prevent but could later
 
+    updateStatus();
+    renderBoard();
+    renderHands();
+
+    // Notify online sync if active
+    if (window.onGameStateChanged) {
+        window.onGameStateChanged(getGameState());
+    }
+}
+
+function getGameState() {
+    return {
+        board,
+        hands,
+        currentPlayer: (currentPlayer === PLAYERS.SENTE ? 0 : 1),
+        lastMove,
+        gameOver
+    };
+}
+
+function loadGameState(state) {
+    if (!state) return;
+    board = state.board;
+    hands = state.hands;
+    currentPlayer = state.currentPlayer;
+    lastMove = state.lastMove;
+    gameOver = state.gameOver;
+    
     updateStatus();
     renderBoard();
     renderHands();
@@ -662,10 +704,14 @@ if (typeof module !== 'undefined' && module.exports) {
         get gameOver() { return gameOver; },
         initGame, createPiece, setupInitialBoard, initDialog,
         isKingInCheck, wouldBeInCheck, isCheckmate, getPseudoLegalMoves,
-        calculateValidMovesFromBoard, calculateValidDrops, executeMove,
+        calculateValidMovesFromBoard, calculateValidDrops, executeMove, handleHandClick,
         setBoard: (r, c, val) => board[r][c] = val,
         setCurrentPlayer: (player) => currentPlayer = player,
         setSelectedSquare: (sq) => { selectedSquare = sq; },
-        setValidMoves: (vm) => { validMoves = vm; }
+        setSelectedHandPiece: (hp) => { selectedHandPiece = hp; },
+        setValidMoves: (vm) => { validMoves = vm; },
+        setLocalPlayerRole: (role) => { localPlayerRole = role; },
+        getGameState,
+        loadGameState
     };
 }

@@ -63,6 +63,12 @@ h1 {
     box-shadow: 0 4px 8px rgba(0,0,0,0.3);
     color: #333;
     transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.gote-komadai {
+    flex-direction: column-reverse;
 }
 
 @keyframes blink-komadai {
@@ -263,40 +269,116 @@ h1 {
     color: white;
 }
 
-/* Responsive */
+/* Online Panel UI */
+.online-panel {
+    background: rgba(0, 0, 0, 0.2);
+    padding: 10px;
+    border-radius: 8px;
+    margin: 10px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.online-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.online-panel input {
+    padding: 5px 10px;
+    border-radius: 4px;
+    border: none;
+    width: 100px;
+    text-align: center;
+    font-weight: bold;
+}
+
+.online-panel button {
+    padding: 5px 12px;
+    border: none;
+    border-radius: 4px;
+    background-color: #27ae60;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.online-panel button:hover {
+    background-color: #2ecc71;
+}
+
+.online-panel button.secondary {
+    background-color: #2980b9;
+}
+
+.online-panel button.secondary:hover {
+    background-color: #3498db;
+}
+
+.room-info {
+    font-size: 0.9rem;
+    color: #f1c40f;
+}
+
+/* --- Gote View Implementation --- */
+
+/* 1. Rotate the whole board */
+body.is-gote-view .board {
+    transform: rotate(180deg);
+}
+
+/* 2. Since the board is rotated, pieces on board are also rotated. 
+   For Sente pieces (normally upright), they now look upside down.
+   For Gote pieces (normally rotated 180), they now look upright.
+   Actually, the existing .piece.gote already has rotate(180deg).
+   If the container (.board) is rotated 180, a gote piece (180) becomes 360 (upright).
+   A sente piece (0) becomes 180 (upside down).
+   This is exactly what we want for the Gote player! They see their own pieces as upright at the bottom.
+*/
+
+/* 3. Swap Komadai Position and Order */
+body.is-gote-view .game-container {
+    flex-direction: column-reverse; /* Put Sente Komadai at top, Gote at bottom */
+}
+
+@media (min-width: 801px) {
+    body.is-gote-view .game-container {
+        flex-direction: row-reverse; /* On PC, swap left/right if they were side by side */
+    }
+}
+
+/* 4. Fix Komadai Pieces Rotation in Gote View */
+/* In Gote View, Gote is at the "bottom" (lower part of screen). 
+   Their pieces should look upright. Sente (pushed to top) should look reversed.
+*/
+body.is-gote-view .gote-komadai .piece {
+    transform: none !important; /* Gote pieces in Gote-hand should be upright */
+}
+
+body.is-gote-view .sente-komadai .piece {
+    transform: rotate(180deg) !important; /* Sente pieces in Sente-hand should be upside down */
+}
+
+/* 5. Handle Gote Komadai label */
+body.is-gote-view .gote-komadai h2 {
+    transform: none;
+}
+body.is-gote-view .sente-komadai h2 {
+    transform: rotate(180deg);
+}
+
+/* Responsive fixes for Gote view */
 @media (max-width: 800px) {
-    .board {
-        grid-template-columns: repeat(9, 32px);
-        grid-template-rows: repeat(9, 35px);
+    body.is-gote-view .game-container {
+        flex-direction: column-reverse;
     }
-    .piece {
-        width: 28px;
-        height: 31px;
-        font-size: 20px;
+    body.is-gote-view .gote-komadai {
+        order: 10; /* Bottom */
     }
-    .game-container {
-        flex-direction: column;
-        padding: 5px;
-        gap: 10px;
-    }
-    .komadai {
-        width: 100%;
-        max-width: 312px;
-        min-height: 80px;
-        display: flex;
-        align-items: center;
-        padding: 5px;
-        flex-direction: row;
-    }
-    .komadai h2 {
-        margin: 0 10px 0 0;
-        border: none;
-        white-space: nowrap;
-    }
-    .gote-komadai {
-        order: -1;
-    }
-    .hand-pieces {
-        flex-grow: 1;
+    body.is-gote-view .sente-komadai {
+        order: -10; /* Top */
     }
 }

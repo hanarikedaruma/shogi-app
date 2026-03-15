@@ -10,6 +10,16 @@
     <header>
         <h1>Web将棋</h1>
         <div id="game-status">対局準備完了</div>
+
+        <div class="online-panel">
+            <div class="online-controls">
+                <button id="btn-create-room">部屋を作る</button>
+                <div style="height: 20px; width: 1px; background: #666; margin: 0 5px;"></div>
+                <input type="text" id="input-room-id" placeholder="IDを入力">
+                <button id="btn-join-room" class="secondary">参加する</button>
+            </div>
+            <div id="room-status" class="room-info">オフライン対局中</div>
+        </div>
     </header>
     
     <main class="game-container">
@@ -43,5 +53,6 @@
     </main>
 
     <script src="script.js"></script>
+    <script type="module" src="online.js"></script>
 </body>
 </html>
